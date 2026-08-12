@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>MLBB Account Shop</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+
+*{
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+}
+
+body{
+  font-family:Arial,sans-serif;
+  min-height:100vh;
+  color:white;
+
+  background:
+    linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.85)),
+    url("https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=2000&q=80")
+    center/cover fixed;
+}
+
+.container{
+  max-width:1200px;
+  margin:auto;
+  padding:20px;
+}
+
+.hero{
+  text-align:center;
+  padding:45px 10px 30px;
+}
+
+.hero h1{
+  font-size:45px;
+  font-weight:900;
+  text-shadow:0 4px 15px black;
+}
+
+.hero p{
+  color:#ddd;
+  margin-top:10px;
+  font-size:17px;
+}
+
+.search{
+  max-width:600px;
+  margin:20px auto 35px;
+}
+
+.search input{
+  width:100%;
+  padding:15px 18px;
+  border-radius:12px;
+  border:1px solid #555;
+  background:#181820;
+  color:white;
+  font-size:16px;
+  outline:none;
+}
+
+.search input:focus{
+  border-color:#ff9800;
+}
+
+#accountList{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:22px;
+}
+
+.account{
+  background:rgba(18,18,24,.96);
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:18px;
+  overflow:hidden;
+  box-shadow:0 10px 35px rgba(0,0,0,.55);
+}
+
+.account-image{
+  width:100%;
+  height:230px;
+  object-fit:cover;
+  display:block;
+  background:#111;
+}
+
+.no-image{
+  height:230px;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:#111;
+  color:#777;
+}
+
+.content{
+  padding:18px;
+}
+
+.name{
+  font-size:21px;
+  font-weight:bold;
+  margin-bottom:8px;
+}
+
+.rank{
+  display:inline-block;
+  padding:6px 10px;
+  border-radius:15px;
+  background:rgba(255,152,0,.15);
+  color:#ffc107;
+  font-size:13px;
+  margin-bottom:12px;
+}
+
+.price{
+  color:#ffd54f;
+  font-size:24px;
+  font-weight:bold;
+  margin:8px 0 15px;
+}
+
+.info{
+  color:#ccc;
+  line-height:1.7;
+  font-size:14px;
+}
+
+.description{
+  color:#aaa;
+  margin:12px 0;
+  line-height:1.5;
+}
+
+.available{
+  display:inline-block;
+  background:#174d2b;
+  color:#5cff99;
+  padding:5px 10px;
+  border-radius:15px;
+  font-size:12px;
+  font-weight:bold;
+  margin-bottom:14px;
+}
+
+.sold{
+  display:inline-block;
+  background:#4d1717;
+  color:#ff7777;
+  padding:5px 10px;
+  border-radius:15px;
+  font-size:12px;
+  font-weight:bold;
+  margin-bottom:14px;
+}
+
+.buy{
+  width:100%;
+  padding:14px;
+  border:none;
+  border-radius:10px;
+  background:linear-gradient(135deg,#ffb300,#ff6a00);
+  color:white;
+  font-size:17px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+.buy:hover{
+  transform:translateY(-2px);
+}
+
+.sold-button{
+  width:100%;
+  padding:14px;
+  border:none;
+  border-radius:10px;
+  background:#444;
+  color:#999;
+  font-weight:bold;
+}
+
+.loading,
+.empty{
+  grid-column:1/-1;
+  text-align:center;
+  padding:60px;
+  color:#aaa;
+}
+
+/* MODAL */
+
+.modal{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.82);
+  display:none;
+  justify-content:center;
+  align-items:center;
+  padding:20px;
+  z-index:1000;
+}
+
+.modal.show{
+  display:flex;
+}
+
+.modal-box{
+  width:100%;
+  max-width:500px;
+  background:#18181f;
+  border:1px solid #444;
+  border-radius:18px;
+  padding:25px;
+  box-shadow:0 15px 50px black;
+}
+
+.modal h2{
+  text-align:center;
+  margin-bottom:10px;
+}
+
+.selected{
+  text-align:center;
+  color:#ffc107;
+  margin-bottom:20px;
+  font-weight:bold;
+}
+
+.payment{
+  background:#24242c;
+  padding:18px;
+  border-radius:14px;
+  margin-bottom:18px;
+}
+
+.payment h3{
+  text-align:center;
+  margin-bottom:15px;
+}
+
+.method{
+  background:#303039;
+  padding:12px;
+  border-radius:9px;
+  margin-bottom:10px;
+}
+
+.number{
+  color:#ffd54f;
+  font-size:20px;
+  font-weight:bold;
+  margin-top:5px;
+}
+
+.close{
+  width:100%;
+  padding:13px;
+  margin-top:10px;
+  border:1px solid #555;
+  border-radius:10px;
+  background:#292930;
+  color:white;
+  cursor:pointer;
+}
+
+@media(max-width:900px){
+
+  #accountList{
+    grid-template-columns:repeat(2,1fr);
+  }
+
+}
+
+@media(max-width:600px){
+
+  .hero h1{
+    font-size:32px;
+  }
+
+  #accountList{
+    grid-template-columns:1fr;
+  }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="hero">
+
+    <h1>🎮 MLBB ACCOUNT SHOP</h1>
+
+    <p>
+      Find your Mobile Legends account
+    </p>
+
+  </div>
+
+
+  <div class="search">
+
+    <input
+      id="search"
+      type="text"
+      placeholder="🔍 Search account..."
+      oninput="searchAccounts()"
+    >
+
+  </div>
+
+
+  <div id="accountList">
+
+    <div class="loading">
+      Loading accounts...
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- BUY POPUP -->
+
+<div id="modal" class="modal">
+
+  <div class="modal-box">
+
+    <h2>🛒 Buy MLBB Account</h2>
+
+    <div
+      id="selected"
+      class="selected">
+    </div>
+
+
+    <div class="payment">
+
+      <h3>💳 ငွေလွှဲရန်</h3>
+
+      <div class="method">
+
+        💳 <strong>KPay</strong>
+
+        <div class="number">
+          09968912193
+        </div>
+
+      </div>
+
+
+      <div class="method">
+
+        🌊 <strong>Wave Money</strong>
+
+        <div class="number">
+          09968912193
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <p style="
+      text-align:center;
+      color:#aaa;
+      line-height:1.6;
+    ">
+
+      After payment, we will add the
+      transfer screenshot upload here.
+
+    </p>
+
+
+    <button
+      class="close"
+      onclick="closeBuy()">
+
+      Close
+
+    </button>
+
+  </div>
+
+</div>
+
+
+<script>
+
+/* ===============================
+   SUPABASE
+================================ */
+
+const SUPABASE_URL =
+"https://sablrxmobezahtlninuz.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_Io9ASdHlnbvu93jEEogb-w_mvBdPY1c";
+
+const supabaseClient =
+window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+
+/* ===============================
+   DATA
+================================ */
+
+let accounts = [];
+
+
+/* ===============================
+   LOAD
+================================ */
+
+async function loadAccounts(){
+
+  const list =
+    document.getElementById(
+      "accountList"
+    );
+
+  list.innerHTML =
+    `<div class="loading">
+      Loading accounts...
+    </div>`;
+
+
+  const { data, error } =
+    await supabaseClient
+      .from("mlbb_accounts")
+      .select(
+        "id,player_name,user_id,zone_id,created_at,price,description,rank,image_url,status"
+      )
+      .order(
+        "created_at",
+        { ascending:false }
+      );
+
+
+  if(error){
+
+    console.error(error);
+
+    list.innerHTML = `
+      <div class="empty">
+
+        ❌ Cannot load accounts.
+
+        <br><br>
+
+        ${escapeHtml(error.message)}
+
+      </div>
+    `;
+
+    return;
+  }
+
+
+  accounts = data || [];
+
+  displayAccounts(accounts);
+}
+
+
+/* ===============================
+   DISPLAY
+================================ */
+
+function displayAccounts(data){
+
+  const list =
+    document.getElementById(
+      "accountList"
+    );
+
+
+  if(data.length === 0){
+
+    list.innerHTML = `
+      <div class="empty">
+
+        No MLBB accounts available.
+
+      </div>
+    `;
+
+    return;
+  }
+
+
+  list.innerHTML = "";
+
+
+  data.forEach(account => {
+
+    const card =
+      document.createElement("div");
+
+    card.className =
+      "account";
+
+
+    let image = "";
+
+    if(account.image_url){
+
+      image = `
+        <img
+          class="account-image"
+          src="${escapeHtml(account.image_url)}"
+          alt="MLBB account"
+        >
+      `;
+
+    }else{
+
+      image = `
+        <div class="no-image">
+          🖼️ No Screenshot
+        </div>
+      `;
+
+    }
+
+
+    const status =
+      String(
+        account.status || "available"
+      ).toLowerCase();
+
+
+    const available =
+      status === "available";
+
+
+    card.innerHTML = `
+
+      ${image}
+
+      <div class="content">
+
+        <div class="name">
+
+          👤
+          ${escapeHtml(
+            account.player_name ||
+            "MLBB Account"
+          )}
+
+        </div>
+
+
+        <div class="rank">
+
+          🏆
+          ${escapeHtml(
+            account.rank ||
+            "Rank not specified"
+          )}
+
+        </div>
+
+
+        <div class="price">
+
+          💰
+          ${formatPrice(
+            account.price
+          )}
+          MMK
+
+        </div>
+
+
+        <div class="info">
+
+          🆔 User ID:
+          <strong>
+            ${escapeHtml(
+              account.user_id
+            )}
+          </strong>
+
+          <br>
+
+          🌐 Zone ID:
+          <strong>
+            ${escapeHtml(
+              account.zone_id
+            )}
+          </strong>
+
+        </div>
+
+
+        <div class="description">
+
+          ${escapeHtml(
+            account.description ||
+            "No description."
+          )}
+
+        </div>
+
+
+        ${
+          available
+
+          ?
+
+          `
+          <div class="available">
+            🟢 AVAILABLE
+          </div>
+
+          <button
+            class="buy"
+            onclick="openBuy(${account.id})">
+
+            🛒 BUY
+
+          </button>
+          `
+
+          :
+
+          `
+          <div class="sold">
+            🔴 SOLD
+          </div>
+
+          <button
+            class="sold-button"
+            disabled>
+
+            SOLD
+
+          </button>
+          `
+        }
+
+      </div>
+
+    `;
+
+
+    list.appendChild(card);
+
+  });
+
+}
+
+
+/* ===============================
+   SEARCH
+================================ */
+
+function searchAccounts(){
+
+  const text =
+    document
+      .getElementById("search")
+      .value
+      .toLowerCase()
+      .trim();
+
+
+  if(!text){
+
+    displayAccounts(accounts);
+
+    return;
+  }
+
+
+  const results =
+    accounts.filter(account => {
+
+      return (
+
+        String(
+          account.player_name || ""
+        )
+        .toLowerCase()
+        .includes(text)
+
+        ||
+
+        String(
+          account.user_id || ""
+        )
+        .toLowerCase()
+        .includes(text)
+
+        ||
+
+        String(
+          account.zone_id || ""
+        )
+        .toLowerCase()
+        .includes(text)
+
+        ||
+
+        String(
+          account.rank || ""
+        )
+        .toLowerCase()
+        .includes(text)
+
+      );
+
+    });
+
+
+  displayAccounts(results);
+}
+
+
+/* ===============================
+   BUY
+================================ */
+
+function openBuy(id){
+
+  const account =
+    accounts.find(
+      a => Number(a.id) === Number(id)
+    );
+
+
+  if(!account){
+
+    alert(
+      "Account not found."
+    );
+
+    return;
+  }
+
+
+  document.getElementById(
+    "selected"
+  ).innerHTML = `
+
+    🎮
+    ${escapeHtml(
+      account.player_name ||
+      "MLBB Account"
+    )}
+
+    <br>
+
+    💰
+    ${formatPrice(
+      account.price
+    )}
+    MMK
+
+  `;
+
+
+  document
+    .getElementById("modal")
+    .classList.add("show");
+}
+
+
+/* ===============================
+   CLOSE
+================================ */
+
+function closeBuy(){
+
+  document
+    .getElementById("modal")
+    .classList.remove("show");
+
+}
+
+
+/* ===============================
+   PRICE
+================================ */
+
+function formatPrice(price){
+
+  if(
+    price === null ||
+    price === undefined ||
+    price === ""
+  ){
+
+    return "0";
+  }
+
+
+  return Number(price)
+    .toLocaleString();
+}
+
+
+/* ===============================
+   ESCAPE HTML
+================================ */
+
+function escapeHtml(value){
+
+  return String(value)
+
+    .replace(
+      /&/g,
+      "&amp;"
+    )
+
+    .replace(
+      /</g,
+      "&lt;"
+    )
+
+    .replace(
+      />/g,
+      "&gt;"
+    )
+
+    .replace(
+      /"/g,
+      "&quot;"
+    )
+
+    .replace(
+      /'/g,
+      "&#039;"
+    );
+
+}
+
+
+/* ===============================
+   START
+================================ */
+
+loadAccounts();
+
+</script>
+
+</body>
+</html>
